@@ -1,0 +1,122 @@
+    /* ตัวแปรสีหลัก */
+    :root {
+        --main-color: #4bb4a0;
+        --main-dark: #3a8e7d;
+        --main-light: #7ac9ba;
+        --main-very-light: #e0f2ef;
+        --main-very-light-2: #f0f9f7;
+        --text-on-main: white;
+        --text-main: #2a7365;
+    }
+
+    .page {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        background: var(--main-very-light-2);
+    }
+
+    main {
+        flex: 1;
+        background: linear-gradient(to bottom, #FFFFFF, var(--main-very-light));
+    }
+
+    .main-sidebar {
+        background: linear-gradient(180deg, var(--main-color) 0%, var(--main-light) 100%);
+        box-shadow: 4px 0 15px rgba(75, 180, 160, 0.25);
+    }
+
+    .main-top-row {
+        background: linear-gradient(90deg, #FFFFFF 0%, var(--main-very-light) 100%);
+        border-bottom: 1px solid var(--main-very-light);
+        justify-content: flex-end;
+        height: 4rem;
+        display: flex;
+        align-items: center;
+        padding: 0 1.5rem;
+        box-shadow: 0 2px 10px rgba(75, 180, 160, 0.15);
+    }
+
+    .main-top-row ::deep a, .main-top-row ::deep .btn-link {
+        white-space: nowrap;
+        margin-left: 1.5rem;
+        text-decoration: none;
+        color: var(--main-color);
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .main-top-row ::deep a:hover, .main-top-row ::deep .btn-link:hover {
+        color: var(--main-dark);
+        text-decoration: none;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-main {
+        color: var(--main-color);
+        border-color: var(--main-color);
+        border-radius: 20px;
+        padding: 0.375rem 1.2rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline-main:hover {
+        color: var(--text-on-main);
+        background-color: var(--main-color);
+        border-color: var(--main-color);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(75, 180, 160, 0.3);
+    }
+
+    .content {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+    }
+
+    @media (max-width: 640.98px) {
+        .main-top-row {
+            justify-content: space-between;
+            padding: 0 1rem;
+        }
+
+        .main-top-row ::deep a, .main-top-row ::deep .btn-link {
+            margin-left: 0;
+        }
+    }
+
+    @media (min-width: 641px) {
+        .page {
+            flex-direction: row;
+        }
+
+        .main-sidebar {
+            width: 250px;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+        }
+
+        .main-top-row {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .main-top-row.auth ::deep a:first-child {
+            flex: 1;
+            text-align: right;
+            width: 0;
+        }
+
+        .main-top-row, article {
+            padding-left: 2rem !important;
+            padding-right: 1.5rem !important;
+        }
+        
+        .content {
+            padding-left: 2.5rem;
+            padding-right: 2rem;
+        }
+    }

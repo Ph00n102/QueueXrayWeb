@@ -1,0 +1,81 @@
+is_global = true
+build_property.EnableAotAnalyzer = 
+build_property.EnableSingleFileAnalyzer = 
+build_property.EnableTrimAnalyzer = false
+build_property.IncludeAllContentForSelfExtract = 
+build_property.TargetFramework = net9.0
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = 
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = false
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = browser
+build_property.RootNamespace = QueueXrayWeb
+build_property.RootNamespace = QueueXrayWeb
+build_property.ProjectDir = D:\QueueXrayWeb\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = false
+build_property.RazorLangVersion = 9.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = 
+build_property.MSBuildProjectDirectory = D:\QueueXrayWeb
+build_property._RazorSourceGeneratorDebug = 
+build_property.EffectiveAnalysisLevelStyle = 9.0
+build_property.EnableCodeStyleSeverity = 
+
+[D:/QueueXrayWeb/App.razor]
+build_metadata.AdditionalFiles.TargetPath = QXBwLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/QueueXrayWeb/Layout/QueueLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = TGF5b3V0XFF1ZXVlTGF5b3V0LnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/QueueXrayWeb/Pages/Counter.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ291bnRlci5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/QueueXrayWeb/Pages/Home.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcSG9tZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/QueueXrayWeb/Pages/Weather.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcV2VhdGhlci5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/QueueXrayWeb/_Imports.razor]
+build_metadata.AdditionalFiles.TargetPath = X0ltcG9ydHMucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/QueueXrayWeb/Layout/MainLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = TGF5b3V0XE1haW5MYXlvdXQucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-rguup2bbfl
+
+[D:/QueueXrayWeb/Layout/NavMenu.razor]
+build_metadata.AdditionalFiles.TargetPath = TGF5b3V0XE5hdk1lbnUucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-cm5ajnowfh
+
+[D:/QueueXrayWeb/Pages/Ccccc.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2NjY2MucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-8e4cf4ppjj
+
+[D:/QueueXrayWeb/Pages/ExaminationRoom.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRXhhbWluYXRpb25Sb29tLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-mut23f5i10
+
+[D:/QueueXrayWeb/Pages/QueueCountAll.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUXVldWVDb3VudEFsbC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-2l10aoehff
+
+[D:/QueueXrayWeb/Pages/Queuedisplay.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUXVldWVkaXNwbGF5LnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-q5qnhlmop5
+
+[D:/QueueXrayWeb/Pages/QueueHxlist.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUXVldWVIeGxpc3QucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-p6tndtb7cd
+
+[D:/QueueXrayWeb/Pages/Queuelist.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUXVldWVsaXN0LnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-34aj76yvvm

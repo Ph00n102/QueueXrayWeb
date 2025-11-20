@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QueueXrayWeb", "QueueXrayWeb.csproj", "{2E89C138-A325-959F-5A12-AC28BA9943DA}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{2E89C138-A325-959F-5A12-AC28BA9943DA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2E89C138-A325-959F-5A12-AC28BA9943DA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2E89C138-A325-959F-5A12-AC28BA9943DA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2E89C138-A325-959F-5A12-AC28BA9943DA}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {E094007D-84E0-4BB4-A073-9B516C42604F}
+	EndGlobalSection
+EndGlobal
