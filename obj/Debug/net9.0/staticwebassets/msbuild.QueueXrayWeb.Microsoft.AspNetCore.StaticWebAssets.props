@@ -1686,8 +1686,8 @@
       <RelatedAsset></RelatedAsset>
       <AssetTraitName>ScopedCss</AssetTraitName>
       <AssetTraitValue>ApplicationBundle</AssetTraitValue>
-      <Fingerprint>ni4wg5h4jm</Fingerprint>
-      <Integrity>3zL6pBZ/2TccxP7o0fixQRS6lYlaB1gKdqQQHpKbjhw=</Integrity>
+      <Fingerprint>k4ecbudh5t</Fingerprint>
+      <Integrity>fPpOp/FGJHbHxSktMmCx+IELCQIVtJ4nhZ9qF5D1fms=</Integrity>
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <OriginalItemSpec>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\staticwebassets\QueueXrayWeb.styles.css'))</OriginalItemSpec>

@@ -350,7 +350,7 @@
                                                         </td>
                                                         <td class="text-center action-buttons">
                                                             <div class="d-flex flex-nowrap align-items-center justify-content-center gap-2">
-                                                                <button class="btn btn-call me-1" @onclick="() => CallPatient(patient, patient.QueueHx, selectedSpotPlace1)" title="เรียกผู้ป่วย">
+                                                                @* <button class="btn btn-call me-1" @onclick="() => CallPatient(patient, patient.QueueHx, selectedSpotPlace1)" title="เรียกผู้ป่วย">
                                                                     1
                                                                 </button>
                                                                 <button class="btn btn-call me-1" @onclick="() => CallPatient(patient, patient.QueueHx, selectedSpotPlace2)" title="เรียกผู้ป่วย">
@@ -373,8 +373,32 @@
                                                                 </button>
                                                                 <button class="btn btn-call me-1" @onclick="() => CallPatient(patient, patient.QueueHx, selectedSpotPlace8)" title="เรียกผู้ป่วย">
                                                                     8
+                                                                </button> *@
+                                                                <button class="btn btn-call me-1" @onclick="() => UpdateShowQueue(patient.Id, 1, patient.Hn)" title="เรียกผู้ป่วย">
+                                                                    1
                                                                 </button>
-                                                                <button class="btn btn-arrived me-2" @onclick="() => UpdateStatus(patient.Id, 1, patient.Hn)" title="มา">
+                                                                <button class="btn btn-call me-1" @onclick="() => UpdateShowQueue(patient.Id, 2, patient.Hn)" title="เรียกผู้ป่วย">
+                                                                    2
+                                                                </button>
+                                                                <button class="btn btn-call me-1" @onclick="() => UpdateShowQueue(patient.Id, 3, patient.Hn)" title="เรียกผู้ป่วย">
+                                                                    3
+                                                                </button>
+                                                                <button class="btn btn-call me-1" @onclick="() => UpdateShowQueue(patient.Id, 4, patient.Hn)" title="เรียกผู้ป่วย">
+                                                                    4
+                                                                </button>
+                                                                <button class="btn btn-call me-1" @onclick="() => UpdateShowQueue(patient.Id, 5, patient.Hn)" title="เรียกผู้ป่วย">
+                                                                    5
+                                                                </button>
+                                                                <button class="btn btn-call me-1" @onclick="() => UpdateShowQueue(patient.Id, 6, patient.Hn)" title="เรียกผู้ป่วย">
+                                                                    6
+                                                                </button>
+                                                                <button class="btn btn-call me-1" @onclick="() => UpdateShowQueue(patient.Id, 7, patient.Hn)" title="เรียกผู้ป่วย">
+                                                                    7
+                                                                </button>
+                                                                <button class="btn btn-call me-1" @onclick="() => UpdateShowQueue(patient.Id, 8, patient.Hn)" title="เรียกผู้ป่วย">
+                                                                    8
+                                                                </button>
+                                                                <button class="btn btn-arrived me-2" @onclick="() => UpdateStatus(patient.Id, 1, patient.Hn)" title="ผู้ป่วยมาแล้ว">
                                                                     <i class="fas fa-undo me-1"></i> มาแล้ว
                                                                 </button>
                                                                 
@@ -555,7 +579,7 @@
         try
         {
             // ใช้ URL แบบเต็มและถูกต้อง
-            var hubUrl = "http://localhost:5221/queuehub"; // เปลี่ยนเป็นพอร์ต 5041
+            var hubUrl = "http://localhost:5221/queuehub"; 
             Console.WriteLine($"Connecting to SignalR hub at: {hubUrl}");
             
             hubConnection = new HubConnectionBuilder()
@@ -647,6 +671,22 @@
                     StateHasChanged();
                 });
             });
+            hubConnection.On<object>("QueueShowQueue", async (queueData) =>
+            {
+                Console.WriteLine("Queue Show status updated via SignalR");
+                await InvokeAsync(async () =>
+                {
+                    await RefreshData();
+                    StateHasChanged();
+                });
+            });
+
+            // ✅ เพิ่มการรับข้อมูลตอบกลับจาก Page 2 (ถ้าต้องการ)
+            hubConnection.On<object>("QueueStatusUpdateAcknowledged", async (ackData) =>
+            {
+                Console.WriteLine("Page 2 acknowledged status update");
+                await InvokeAsync(StateHasChanged);
+            });
 
             // เริ่มการเชื่อมต่อ
             await hubConnection.StartAsync(_cancellationTokenSource.Token);
@@ -664,7 +704,6 @@
             connectionStatus = "เชื่อมต่อล้มเหลว";
         }
     }
-
 
       private async Task MonitorConnection()
     {
@@ -1060,60 +1099,6 @@
         patientNames.Clear();
         await LoadData();
     }
-
-    private async Task UpdateStatus(int patientId, int status, string hn)
-    {
-        try
-        {
-            isLoading = true;
-            StateHasChanged();
-
-            var client = _httpClientFactory.CreateClient("QueueApi");
-            var updateDto = new QueueStatusUpdateDto { Status = status };
-            
-            var response = await client.PutAsJsonAsync($"api/QueueXray/AddQueueStatus/{patientId}", updateDto);
-
-            if (response.IsSuccessStatusCode)
-            {
-                message = $"อัพเดทสถานะผู้ป่วย HN: {hn} สำเร็จ";
-                alertClass = "alert-success";
-                
-                // แจ้งเตือนผ่าน SignalR - ใช้ method name ที่ถูกต้อง
-                if (isConnected && hubConnection != null)
-                {
-                    try
-                    {
-                        await hubConnection.SendAsync("SendQueueUpdate", 
-                            $"อัปเดตสถานะคิว HN: {hn} เป็น {GetStatusText(status)}");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"SignalR send error: {ex.Message}");
-                    }
-                }
-                
-                await Task.Delay(500);
-                await RefreshData();
-            }
-            else
-            {
-                message = $"เกิดข้อผิดพลาด: {response.StatusCode}";
-                alertClass = "alert-danger";
-            }
-        }
-        catch (Exception ex)
-        {
-            message = $"เกิดข้อผิดพลาด: {ex.Message}";
-            alertClass = "alert-danger";
-        }
-        finally
-        {
-            isLoading = false;
-            StateHasChanged();
-        }
-    }
-    
-
     private async Task UpdateStatusHx(int patientId, int status, string hn)
     {
         try
@@ -1171,6 +1156,158 @@
             StateHasChanged();
         }
     }
+        private async Task EnsureConnection()
+    {
+        if (hubConnection == null || hubConnection.State == HubConnectionState.Disconnected)
+        {
+            await InitializeSignalR();
+        }
+        
+        // รอจนกว่าจะเชื่อมต่อสำเร็จ (ไม่เกิน 5 วินาที)
+        var timeout = DateTime.Now.AddSeconds(5);
+        while (hubConnection.State != HubConnectionState.Connected && DateTime.Now < timeout)
+        {
+            await Task.Delay(100);
+        }
+    }
+   private async Task UpdateStatus(int patientId, int status, string hn)
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            var client = _httpClientFactory.CreateClient("QueueApi");
+            var updateDto = new QueueStatusUpdateDto { Status = status };
+            
+            Console.WriteLine($"🔄 Calling API: api/QueueXray/AddQueueStatus/{patientId}");
+            
+            var response = await client.PutAsJsonAsync($"api/QueueXray/AddQueueStatus/{patientId}", updateDto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Console.WriteLine($"✅ API Success - PatientId: {patientId}, Status: {status}");
+                
+                // ✅ รีเฟรชข้อมูลใน Page 1 ก่อน
+                await RefreshData();
+                
+                // ✅ ส่ง SignalR ไป Page 2
+                if (hubConnection?.State == HubConnectionState.Connected)
+                {
+                    try
+                    {
+                        var updateData = new 
+                        { 
+                            PatientId = patientId,
+                            Hn = hn,
+                            Status = status,
+                            Action = "RemoveFromDisplay",
+                            Timestamp = DateTime.Now.ToString("HH:mm:ss")
+                        };
+                        
+                        // ✅ ส่งหลายช่องทางเพื่อให้แน่ใจ
+                        await hubConnection.SendAsync("NotifyQueueStatusUpdated", updateData);
+                        await hubConnection.SendAsync("QueueStatusUpdated", updateData);
+                        await hubConnection.SendAsync("SendPatientRemoved", patientId, hn);
+                        
+                        Console.WriteLine($"📢 Sent SignalR - PatientId: {patientId} removed");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"❌ SignalR Error: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"❌ SignalR not connected");
+                }
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"❌ API Error: {response.StatusCode} - {error}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Exception: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+    private async Task UpdateShowQueue(int patientId, int queueDep, string hn)
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            var client = _httpClientFactory.CreateClient("QueueApi");
+            var updateDto = new ShowQueueUpdateDto { QueueDep = queueDep };
+            
+            var response = await client.PutAsJsonAsync($"api/QueueXray/ShowQueue/{patientId}", updateDto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                message = $"อัพเดทสถานะผู้ป่วย HN: {hn} สำเร็จ";
+                alertClass = "alert-success";
+                
+                // ✅ ส่งข้อมูลผ่าน SignalR ไปยัง Page2 - แบบที่แน่นอน
+                if (isConnected && hubConnection != null)
+                {
+                    try
+                    {
+                        // ส่งข้อมูลไปยัง Hub
+                        var updateData = new 
+                        { 
+                            PatientId = patientId,
+                            Hn = hn,
+                            QueueDep = queueDep,
+                            UpdatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                        };
+                        
+                        await hubConnection.SendAsync("NotifyShowQueueUpdated", updateData);
+                        
+                        // ส่งแบบง่ายๆ ด้วย
+                        await hubConnection.SendAsync("SendShowQueueUpdate", 
+                            patientId.ToString(), hn, queueDep.ToString(), DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                        
+                        Console.WriteLine($"✅ Sent ShowQueue update - PatientId: {patientId}, QueueDep: {queueDep}, HN: {hn}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"❌ SignalR send error: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"❌ SignalR not connected");
+                }
+                
+                await Task.Delay(500);
+                await RefreshData();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                message = $"เกิดข้อผิดพลาด: {response.StatusCode} - {errorContent}";
+                alertClass = "alert-danger";
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"เกิดข้อผิดพลาด: {ex.Message}";
+            alertClass = "alert-danger";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
 
     private string GetStatusText(int status)
     {
@@ -1183,62 +1320,62 @@
     }
     
     private async Task CallPatient(QueuePatient patient, int? queueNumber = null, string spotPlace = "")
-{
-    try
     {
-        string patientName = "";
-        string departmentCode = "";
-        int actualQueueNumber = queueNumber ?? 0;
+        try
+        {
+            string patientName = "";
+            string departmentCode = "";
+            int actualQueueNumber = queueNumber ?? 0;
 
-        // ดึงชื่อผู้ป่วย
-        if (patient.Hn != null && patientNames.ContainsKey(patient.Hn))
-        {
-            patientName = patientNames[patient.Hn];
-            departmentCode = patient.QueueName?.Split('-')[0] ?? "";
-        }
-        else
-        {
-            searchHn = patient.Hn;
-            await SearchPatientByHn();
-            if (patientInfo != null)
+            // ดึงชื่อผู้ป่วย
+            if (patient.Hn != null && patientNames.ContainsKey(patient.Hn))
             {
-                patientName = userName;
+                patientName = patientNames[patient.Hn];
                 departmentCode = patient.QueueName?.Split('-')[0] ?? "";
             }
             else
             {
-                patientName = $"HN: {patient.Hn}";
+                searchHn = patient.Hn;
+                await SearchPatientByHn();
+                if (patientInfo != null)
+                {
+                    patientName = userName;
+                    departmentCode = patient.QueueName?.Split('-')[0] ?? "";
+                }
+                else
+                {
+                    patientName = $"HN: {patient.Hn}";
+                }
             }
-        }
 
-        Console.WriteLine($"Calling patient to DisplayHub - Spot: {spotPlace}, Queue: {actualQueueNumber}, Name: {patientName}");
+            Console.WriteLine($"Calling patient to DisplayHub - Spot: {spotPlace}, Queue: {actualQueueNumber}, Name: {patientName}");
 
-        // ✅ ตรวจสอบการเชื่อมต่อและส่งข้อมูล
-        if (DisplayHubService.IsConnected)
-        {
-            await DisplayHubService.SendQueueUpdate(spotPlace, actualQueueNumber, patientName, departmentCode);
-            Console.WriteLine("Sent to DisplayHub successfully");
-        }
-        else
-        {
-            Console.WriteLine("DisplayHub is not connected, attempting to reconnect...");
-            await DisplayHubService.InitializeAsync();
-            
-            // พยายามส่งอีกครั้งหลังจาก reconnect
+            // ✅ ตรวจสอบการเชื่อมต่อและส่งข้อมูล
             if (DisplayHubService.IsConnected)
             {
                 await DisplayHubService.SendQueueUpdate(spotPlace, actualQueueNumber, patientName, departmentCode);
+                Console.WriteLine("Sent to DisplayHub successfully");
             }
-        }
+            else
+            {
+                Console.WriteLine("DisplayHub is not connected, attempting to reconnect...");
+                await DisplayHubService.InitializeAsync();
+                
+                // พยายามส่งอีกครั้งหลังจาก reconnect
+                if (DisplayHubService.IsConnected)
+                {
+                    await DisplayHubService.SendQueueUpdate(spotPlace, actualQueueNumber, patientName, departmentCode);
+                }
+            }
 
-        // ✅ แก้ไข error ตัวสุดท้าย - เปลี่ยน parameter เป็น string
-        await AnnounceQueue3(actualQueueNumber, patientName, departmentCode, spotPlace, 0.7, 1.2, 2.0);
+            // ✅ แก้ไข error ตัวสุดท้าย - เปลี่ยน parameter เป็น string
+            await AnnounceQueue3(actualQueueNumber, patientName, departmentCode, spotPlace, 0.7, 1.2, 2.0);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error in CallPatient: {ex.Message}");
+        }
     }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"Error in CallPatient: {ex.Message}");
-    }
-}
     
     @* private async Task CallPatient1(QueuePatient patient, int? queueNumber = null, string spotPlace = "")
     {

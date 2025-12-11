@@ -13,4 +13,5 @@ public class QueuePatient
     public int? QueueDep { get; set; }
     public int? Status { get; set; }
     public int? StatusHx { get; set; }
+     public int? StatusGm { get; set; }
 }

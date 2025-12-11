@@ -1,0 +1,891 @@
+@page "/ddd"
+@inject IJSRuntime JSRuntime
+@using System.Text.Json
+@using QueueXrayWeb.Dtos
+@using QueueXrayWeb.Models
+@using QueueXrayWeb.Services
+@using Microsoft.AspNetCore.SignalR.Client
+@inject IHttpClientFactory _httpClientFactory
+@inject NavigationManager NavigationManager
+@inject QueueService QueueService
+@inject HttpClient Http
+@implements IAsyncDisposable
+@layout QueueLayout
+
+<div class="two-column-layout">
+    <!-- Left Column -->
+    <div class="left-column">
+        <div class="header-container1">
+            <div class="header-content">
+                <div class="title-section">
+                    <i class="fas fa-hospital hospital-icon"></i>
+                    <div>
+                        <h1>ระบบจัดการคิวรับใบสั่งยา</h1>
+                        <p>จัดการคิวผู้ป่วยและประกาศเรียกคิว</p>
+                    </div>
+                </div>
+                @* <div class="status-section @(isConnected ? "connected" : "disconnected")">
+                    <p>สถานะการเชื่อมต่อ:</p>
+                    <div class="connection-status">
+                        <span class="status-indicator"></span>
+                        @connectionStatus
+                    </div>
+                </div> *@
+            </div>
+        </div>
+
+        <!-- Queue Selection -->
+        <div class="card queue-selection-card">
+            <div class="card-body">
+                <h4 class="card-title mb-3">
+                    <i class="fas fa-list-ol me-2"></i>เลือกหมายเลขห้อง
+                </h4>
+                <div class="queue-buttons-grid">
+                    @foreach (var queueNo in availableQueueNos)
+                    {
+                        <button 
+                            class="btn btn-clear @(selectedQueueNo == queueNo.ToString() ? "active" : "")"
+                            @onclick="() => OnQueueNoChange(queueNo.ToString())">
+                            <span class="queue-btn-number">ห้องที่ @queueNo</span>
+                        </button>
+                    }
+                </div>
+                @* <div class="mt-3 text-center">
+                    <button class="btn btn-clear" @onclick="ClearQueueSelection">
+                        <i class="fas fa-times me-1"></i>ล้างการเลือก
+                    </button>
+                </div> *@
+            </div>
+        </div>
+        <br />
+        <br />
+        <div class="queue-list-section">
+            <div class="section-header">
+                <h4 class="section-title">
+                    <i class="fas fa-list-alt me-2"></i>คิวใบนำทาง
+                    @if (!string.IsNullOrEmpty(selectedQueueNo))
+                    {
+                        <span class="badge bg-info ms-2">ห้องที่ @selectedQueueNo</span>
+                    }
+                </h4>
+            </div>
+             <br />
+
+            @if (filteredQueuePatientGms?.Count > 0)
+            {
+                <div class="queue-items-grid">
+                    @foreach (var patient in filteredQueuePatientGms)
+                    {
+                        <div class="queue-item-card">
+                            <div class="queue-item-header">
+                                <div class="queue-badge">
+                                    @{
+                                        var queueConfig = new Dictionary<string, (string, string)>
+                                        {
+                                            { "นัดเอาซเรย์", ("10", "1") },
+                                            { "ตรวจเอกซเรย์พิเศษ", ("20", "2") },
+                                            { "ตรวจเอกซเรย์ทั่วไป", ("30", "3") },
+                                            { "ขอ/ลง ข้อมูลทางรังสี", ("40", "4") }
+                                        };
+
+                                        string displayText = "";
+                                        
+                                        foreach (var config in queueConfig)
+                                        {
+                                            if (patient.QueueName.StartsWith(config.Key))
+                                            {
+                                                string prefix = patient.QueueHx < 10 ? config.Value.Item1 : config.Value.Item2;
+                                                displayText = $"{prefix}{patient.QueueHx}";
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    <span class="queue-number">@displayText</span>
+                                </div>
+                            </div>
+                            @* <div class="queue-item-body">
+                                <div class="patient-info-small">
+                                    <i class="fas fa-user me-1"></i>
+                                    <span>@(patientNames.ContainsKey(patient.Hn) ? patientNames[patient.Hn] : $"HN: {patient.Hn}")</span>
+                                </div>
+                                <div class="queue-type">
+                                    <i class="fas fa-tag me-1"></i>
+                                    <span>@patient.QueueName</span>
+                                </div>
+                            </div> *@
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="no-data-placeholder">
+                    @if (isLoading)
+                    {
+                        <div class="loading-message">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            <p>กำลังโหลดข้อมูล...</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="no-data-message">
+                            <i class="fas fa-inbox"></i>
+                            <p>ไม่มีข้อมูลคิวผู้ป่วย</p>
+                            @if (!string.IsNullOrEmpty(selectedQueueNo))
+                            {
+                                <small class="text-muted">สำหรับหมายเลขคิว: @selectedQueueNo</small>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Current Queue Display -->
+        @* @if (!string.IsNullOrEmpty(selectedQueueNo))
+        {
+            <div class="current-queue-display mt-4">
+                <div class="spot-card active">
+                    <div class="spot-header">
+                        <div class="spot-number">
+                            <i class="fas fa-desktop"></i>
+                            <span>@selectedQueueNo</span>
+                        </div>
+                        <div class="queue-count-badge">
+                            <span class="badge">@filteredQueuePatientGms?.Count คิว</span>
+                        </div>
+                    </div>
+                    <div class="spot-body">
+                        @if (filteredQueuePatientGms?.Count > 0)
+                        {
+                            <div class="queue-number-display">
+                                <div class="queue-number">
+                                    @{
+                                        var firstPatient = filteredQueuePatientGms.First();
+                                        var queueConfig = new Dictionary<string, (string, string)>
+                                        {
+                                            { "นัดเอาซเรย์", ("10", "1") },
+                                            { "ตรวจเอกซเรย์พิเศษ", ("20", "2") },
+                                            { "ตรวจเอกซเรย์ทั่วไป", ("30", "3") },
+                                            { "ขอ/ลง ข้อมูลทางรังสี", ("40", "4") }
+                                        };
+
+                                        string displayText = "";
+                                        
+                                        foreach (var config in queueConfig)
+                                        {
+                                            if (firstPatient.QueueName.StartsWith(config.Key))
+                                            {
+                                                string prefix = firstPatient.QueueHx < 10 ? config.Value.Item1 : config.Value.Item2;
+                                                displayText = $"{prefix}{firstPatient.QueueHx}";
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    @displayText
+                                </div>
+                            </div>
+                            <div class="patient-info">
+                                <div class="patient-name">
+                                    <i class="fas fa-user"></i>
+                                    <span>@(patientNames.ContainsKey(firstPatient.Hn) ? patientNames[firstPatient.Hn] : $"HN: {firstPatient.Hn}")</span>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="no-queue">
+                                <i class="fas fa-inbox"></i>
+                                <p>ไม่มีคิวในระบบ</p>
+                            </div>
+                        }
+                    </div>
+                    <div class="spot-footer">
+                        <div class="waiting-text">
+                            @if (filteredQueuePatientGms?.Count > 0)
+                            {
+                                <span>รอเรียกคิว @filteredQueuePatientGms.Count คน</span>
+                            }
+                            else
+                            {
+                                <span>ไม่มีคิวรอเรียก</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        } *@
+    </div>
+
+    <!-- Right Column -->
+    @* <div class="right-column">
+        <!-- Waiting Queue List -->
+        <div class="queue-list-section">
+            <div class="section-header">
+                <h4 class="section-title">
+                    <i class="fas fa-list-alt me-2"></i>คิวรอเรียกใบนำทาง
+                    @if (!string.IsNullOrEmpty(selectedQueueNo))
+                    {
+                        <span class="badge bg-info ms-2">คิวที่ @selectedQueueNo</span>
+                    }
+                </h4>
+            </div>
+
+            @if (filteredQueuePatientGms?.Count > 0)
+            {
+                <div class="queue-items-grid">
+                    @foreach (var patient in filteredQueuePatientGms)
+                    {
+                        <div class="queue-item-card">
+                            <div class="queue-item-header">
+                                <div class="queue-badge">
+                                    @{
+                                        var queueConfig = new Dictionary<string, (string, string)>
+                                        {
+                                            { "นัดเอาซเรย์", ("10", "1") },
+                                            { "ตรวจเอกซเรย์พิเศษ", ("20", "2") },
+                                            { "ตรวจเอกซเรย์ทั่วไป", ("30", "3") },
+                                            { "ขอ/ลง ข้อมูลทางรังสี", ("40", "4") }
+                                        };
+
+                                        string displayText = "";
+                                        
+                                        foreach (var config in queueConfig)
+                                        {
+                                            if (patient.QueueName.StartsWith(config.Key))
+                                            {
+                                                string prefix = patient.QueueHx < 10 ? config.Value.Item1 : config.Value.Item2;
+                                                displayText = $"{prefix}{patient.QueueHx}";
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    <span class="queue-number-small">@displayText</span>
+                                </div>
+                            </div>
+                            <div class="queue-item-body">
+                                <div class="patient-info-small">
+                                    <i class="fas fa-user me-1"></i>
+                                    <span>@(patientNames.ContainsKey(patient.Hn) ? patientNames[patient.Hn] : $"HN: {patient.Hn}")</span>
+                                </div>
+                                <div class="queue-type">
+                                    <i class="fas fa-tag me-1"></i>
+                                    <span>@patient.QueueName</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="no-data-placeholder">
+                    @if (isLoading)
+                    {
+                        <div class="loading-message">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            <p>กำลังโหลดข้อมูล...</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="no-data-message">
+                            <i class="fas fa-inbox"></i>
+                            <p>ไม่มีข้อมูลคิวผู้ป่วย</p>
+                            @if (!string.IsNullOrEmpty(selectedQueueNo))
+                            {
+                                <small class="text-muted">สำหรับหมายเลขคิว: @selectedQueueNo</small>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div> *@
+
+        <!-- System Status -->
+        @* <div class="system-status-card">
+            <div class="status-header">
+                <h5><i class="fas fa-chart-bar me-2"></i>สถานะระบบ</h5>
+            </div>
+            <div class="status-content">
+                <div class="status-item">
+                    <div class="status-label">คิวทั้งหมดวันนี้:</div>
+                    <div class="status-value">@QueueCount คิว</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">คิวที่เลือก:</div>
+                    <div class="status-value">@(string.IsNullOrEmpty(selectedQueueNo) ? "ไม่ได้เลือก" : $"คิวที่ {selectedQueueNo}")</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">คิวรอเรียก:</div>
+                    <div class="status-value">@filteredQueuePatientGms?.Count คิว</div>
+                </div>
+            </div>
+        </div> *@
+    @* </div> *@
+</div>
+
+@if (isLoading)
+{
+    <div class="loading-overlay">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">กำลังโหลดข้อมูล...</p>
+    </div>
+}
+
+@if (!isConnected)
+{
+    <div class="reconnect-section">
+        <div class="reconnect-card">
+            <i class="fas fa-plug disconnected-icon"></i>
+            <h3>การเชื่อมต่อขาดหาย</h3>
+            <p>ระบบกำลังพยายามเชื่อมต่อใหม่อัตโนมัติ</p>
+            <button class="reconnect-btn" @onclick="InitializeSignalR">
+                <i class="fas fa-redo"></i>
+                เชื่อมต่อใหม่
+            </button>
+        </div>
+    </div>
+}
+
+
+
+@code {
+     private HubConnection? hubConnection;
+    private bool isConnected = false;
+    private string connectionStatus = "กำลังเชื่อมต่อ...";
+    
+    private string userName = string.Empty;
+    private string selectedQueueNo = string.Empty;
+    private List<int> availableQueueNos = new List<int>();
+    
+    private string selectedSpotPlace = "";
+    private List<QueuePatient> filteredQueuePatientGms = new();
+    private List<QueuePatient> filteredQueuePatientGmS2s = new();
+    private string message = string.Empty;
+    private string alertClass = "alert-info";
+    private bool isLoading = false;
+    private string searchHn = string.Empty;
+    private PatientInfo? patientInfo = null;
+    private Dictionary<string, string> patientNames = new();
+    private CancellationTokenSource _cancellationTokenSource = new();
+    
+    private int totalQueueCount = 0;
+    
+    private int QueueCount => totalQueueCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAvailableQueueNos();
+        await InitializeSignalR();
+    }
+
+    private async Task LoadAvailableQueueNos()
+    {
+        try
+        {
+            availableQueueNos = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8 };
+            Console.WriteLine("โหลดรายการคิวสำเร็จ: " + string.Join(", ", availableQueueNos));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading queue numbers: {ex.Message}");
+        }
+    }
+    private async Task ClearQueueSelection()
+    {
+        selectedQueueNo = "";
+        Console.WriteLine("ล้างการเลือกคิว");
+        filteredQueuePatientGms = new List<QueuePatient>();
+        filteredQueuePatientGmS2s = new List<QueuePatient>();
+        await InvokeAsync(StateHasChanged);
+    }
+
+     private async Task ApplyQueueNoFilter()
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(selectedQueueNo))
+            {
+                Console.WriteLine("ไม่ได้เลือกหมายเลขคิว");
+                filteredQueuePatientGms = new List<QueuePatient>();
+                filteredQueuePatientGmS2s = new List<QueuePatient>();
+                return;
+            }
+
+            isLoading = true;
+            StateHasChanged();
+
+            Console.WriteLine($"เริ่มโหลดข้อมูลสำหรับคิวที่: {selectedQueueNo}");
+
+            var client = _httpClientFactory.CreateClient("QueueApi");
+            var apiUrl = $"api/QueueXray/GetShowQueue/{selectedQueueNo}";
+            
+            Console.WriteLine($"เรียก API: {apiUrl}");
+
+            var response = await client.GetAsync(apiUrl);
+            
+            if (response.IsSuccessStatusCode)
+            {
+                var jsonString = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"API Response: {jsonString}");
+
+                if (!string.IsNullOrEmpty(jsonString) && jsonString != "[]")
+                {
+                    var options = new JsonSerializerOptions 
+                    { 
+                        PropertyNameCaseInsensitive = true,
+                        NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
+                    };
+                    
+                    var queueData = JsonSerializer.Deserialize<List<QueuePatient>>(jsonString, options);
+
+                    if (queueData != null && queueData.Count > 0)
+                    {
+                        Console.WriteLine($"โหลดข้อมูลสำเร็จ: {queueData.Count} รายการ");
+                        
+                        // ✅ แสดงข้อมูลทั้งหมดสำหรับ debugging
+                        foreach (var patient in queueData)
+                        {
+                            Console.WriteLine($"ID: {patient.Id}, HN: {patient.Hn}, QueueDep: {patient.QueueDep}, StatusGm: {patient.StatusGm}");
+                        }
+
+                        // ✅ กรองข้อมูล - แสดงทั้งคิวที่รอเรียกและเรียกแล้ว
+                        filteredQueuePatientGms = queueData
+                            .Where(q => q.StatusGm == 0 || q.StatusGm == null || q.StatusGm == 1)
+                            .ToList();
+                            
+                        filteredQueuePatientGmS2s = queueData
+                            .Where(q => q.StatusGm == 2)
+                            .ToList();
+
+                        Console.WriteLine($"หลังกรอง - คิวรอเรียก: {filteredQueuePatientGms.Count}, คิวไม่มา: {filteredQueuePatientGmS2s.Count}");
+
+                        await LoadPatientNames();
+                    }
+                    else
+                    {
+                        Console.WriteLine("ไม่สามารถแปลง JSON ได้");
+                        filteredQueuePatientGms = new List<QueuePatient>();
+                        filteredQueuePatientGmS2s = new List<QueuePatient>();
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("API returned empty data");
+                    filteredQueuePatientGms = new List<QueuePatient>();
+                    filteredQueuePatientGmS2s = new List<QueuePatient>();
+                }
+            }
+            else
+            {
+                Console.WriteLine($"API Error: {response.StatusCode}");
+                message = $"เกิดข้อผิดพลาดจาก API: {response.StatusCode}";
+                alertClass = "alert-danger";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error in ApplyQueueNoFilter: {ex.Message}");
+            message = $"เกิดข้อผิดพลาด: {ex.Message}";
+            alertClass = "alert-danger";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+        // เปลี่ยนมาใช้ปุ่มแทน dropdown
+    private async Task OnQueueNoChange(string queueNo)
+    {
+        selectedQueueNo = queueNo;
+        Console.WriteLine($"เลือกหมายเลขคิว: {selectedQueueNo}");
+        await ApplyQueueNoFilter();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // เปลี่ยนจาก OnQueueNoChanged เป็นการ bind โดยตรงกับ onchange event
+    private async Task OnSelectedQueueNoChanged(string newValue)
+    {
+        var oldQueueNo = selectedQueueNo;
+        selectedQueueNo = newValue;
+        
+        Console.WriteLine($"เลือกหมายเลขคิว: {selectedQueueNo}");
+        await ApplyQueueNoFilter();
+        await InvokeAsync(StateHasChanged);
+    }
+    private async Task LoadData()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            // ล้างข้อมูลเก่าก่อนโหลดใหม่
+            patientNames.Clear();
+            
+            // โหลดจำนวนคิวทั้งหมด
+            await LoadTotalQueueCount();
+        }
+        catch (Exception ex)
+        {
+            message = $"เกิดข้อผิดพลาดในการโหลดข้อมูล: {ex.Message}";
+            alertClass = "alert-danger";
+            Console.WriteLine($"Error loading data: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadTotalQueueCount()
+    {
+        try
+        {
+            var client = _httpClientFactory.CreateClient("QueueApi");
+            var queuePatients = await client.GetFromJsonAsync<List<QueuePatient>>("api/QueueXray/GetQueueAllToDay");
+            
+            if (queuePatients != null)
+            {
+                totalQueueCount = queuePatients.Count;
+                Console.WriteLine($"Total queue count loaded: {totalQueueCount}");
+            }
+            else
+            {
+                Console.WriteLine("API returned null");
+                totalQueueCount = 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading total queue count: {ex.Message}");
+            totalQueueCount = 0;
+        }
+    }
+
+    private async Task LoadPatientNames()
+    {
+        try
+        {
+            var allHns = new List<string>();
+            
+            if (filteredQueuePatientGms != null)
+                allHns.AddRange(filteredQueuePatientGms.Select(p => p.Hn).Where(hn => !string.IsNullOrEmpty(hn))!);
+            
+            if (filteredQueuePatientGmS2s != null)
+                allHns.AddRange(filteredQueuePatientGmS2s.Select(p => p.Hn).Where(hn => !string.IsNullOrEmpty(hn))!);
+
+            var uniqueHns = allHns.Distinct().Where(hn => !patientNames.ContainsKey(hn)).ToList();
+
+            Console.WriteLine($"กำลังโหลดชื่อผู้ป่วย {uniqueHns.Count} รายการ");
+
+            foreach (var hn in uniqueHns)
+            {
+                if (string.IsNullOrEmpty(hn)) continue;
+
+                try
+                {
+                    var client = _httpClientFactory.CreateClient("BackEnd");
+                    client.Timeout = TimeSpan.FromSeconds(5);
+                    
+                    var patient = await client.GetFromJsonAsync<PatientInfo>($"api/IpdVs/GetPatientByHn?hn={hn}");
+                    
+                    if (patient != null)
+                    {
+                        patientNames[hn] = $"{patient.Pname}{patient.Fname} {patient.Lname}";
+                        Console.WriteLine($"โหลดชื่อผู้ป่วย HN {hn} สำเร็จ: {patientNames[hn]}");
+                    }
+                    else
+                    {
+                        patientNames[hn] = $"HN: {hn}";
+                        Console.WriteLine($"ไม่พบข้อมูลผู้ป่วย HN: {hn}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    patientNames[hn] = $"HN: {hn}";
+                    Console.WriteLine($"Error loading patient name for HN {hn}: {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error in LoadPatientNames: {ex.Message}");
+        }
+    }
+
+    // เพิ่ม method นี้เพื่อให้ dropdown ทำงาน
+    @* private async Task OnQueueNoChange(ChangeEventArgs e)
+    {
+        selectedQueueNo = e.Value?.ToString() ?? "";
+        Console.WriteLine($"เลือกคิว: {selectedQueueNo}");
+        await ApplyQueueNoFilter();
+    } *@
+
+
+     private DateTime lastUpdateTime = DateTime.Now;
+    private int lastUpdatedQueueDep = 0;
+
+   private async Task InitializeSignalR()
+    {
+        try
+        {
+            var hubUrl = "http://localhost:5221/queuehub";
+            Console.WriteLine($"Connecting to SignalR hub at: {hubUrl}");
+            
+            hubConnection = new HubConnectionBuilder()
+                .WithUrl(hubUrl)
+                .WithAutomaticReconnect(new[] {
+                    TimeSpan.Zero,
+                    TimeSpan.FromSeconds(2),
+                    TimeSpan.FromSeconds(5),
+                    TimeSpan.FromSeconds(10)
+                })
+                .Build();
+
+            // ✅ รับข้อมูลจาก Page1 - แบบที่ 1: รับแบบ object
+            hubConnection.On<object>("NotifyShowQueueUpdated", async (queueData) =>
+            {
+                Console.WriteLine($"📨 Received NotifyShowQueueUpdated via object");
+                
+                await InvokeAsync(async () =>
+                {
+                    try
+                    {
+                        // แปลง JSON
+                        var json = JsonSerializer.Serialize(queueData);
+                        var data = JsonSerializer.Deserialize<JsonElement>(json);
+                        
+                        if (data.TryGetProperty("QueueDep", out var queueDepElement))
+                        {
+                            var queueDep = queueDepElement.GetInt32();
+                            var hn = data.TryGetProperty("Hn", out var hnElement) ? hnElement.GetString() : "Unknown";
+                            
+                            Console.WriteLine($"✅ Parsed update - HN: {hn}, QueueDep: {queueDep}");
+                            
+                            // ✅ ถ้า queueDep ตรงกับที่เลือกอยู่ ให้รีเฟรชข้อมูล
+                            if (queueDep.ToString() == selectedQueueNo)
+                            {
+                                message = $"มีคิวใหม่! HN: {hn} ที่ช่องบริการ {queueDep}";
+                                alertClass = "alert-success";
+                                
+                                await RefreshData();
+                                StateHasChanged();
+                                
+                                // ลบข้อความหลังจาก 3 วินาที
+                                _ = Task.Delay(3000).ContinueWith(async _ => 
+                                {
+                                    await InvokeAsync(() =>
+                                    {
+                                        message = string.Empty;
+                                        StateHasChanged();
+                                    });
+                                });
+                            }
+                            else
+                            {
+                                Console.WriteLine($"QueueDep {queueDep} ไม่ตรงกับ selected {selectedQueueNo} - ไม่รีเฟรช");
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"❌ Error parsing data: {ex.Message}");
+                    }
+                });
+            });
+
+            // ✅ รับข้อมูลจาก Page1 - แบบที่ 2: รับแบบง่ายๆ
+            hubConnection.On<string, string, string, string>("ReceiveShowQueueUpdate", 
+                async (patientId, hn, queueDep, updatedAt) =>
+            {
+                Console.WriteLine($"📨 Received ShowQueue update - PatientId: {patientId}, QueueDep: {queueDep}");
+                
+                await InvokeAsync(async () =>
+                {
+                    // ✅ ถ้า queueDep ตรงกับที่เลือกอยู่ ให้รีเฟรชข้อมูล
+                    if (queueDep == selectedQueueNo)
+                    {
+                        message = $"มีคิวใหม่! HN: {hn} ที่ช่องบริการ {queueDep}";
+                        alertClass = "alert-success";
+                        
+                        await RefreshData();
+                        StateHasChanged();
+                    }
+                });
+            });
+
+            // ✅ รับข้อมูลทั่วไป
+            hubConnection.On<object>("QueueShowQueue", async (queueData) =>
+            {
+                Console.WriteLine("Queue Show status updated via SignalR");
+                await InvokeAsync(async () =>
+                {
+                    await RefreshData();
+                    StateHasChanged();
+                });
+            });
+
+            hubConnection.Reconnecting += error =>
+            {
+                Console.WriteLine($"SignalR reconnecting: {error?.Message}");
+                isConnected = false;
+                return Task.CompletedTask;
+            };
+
+            hubConnection.Reconnected += connectionId =>
+            {
+                Console.WriteLine($"SignalR reconnected: {connectionId}");
+                isConnected = true;
+                return Task.CompletedTask;
+            };
+
+            hubConnection.Closed += async error =>
+            {
+                Console.WriteLine($"SignalR connection closed: {error?.Message}");
+                isConnected = false;
+                
+                // พยายาม reconnect หลังจาก delay
+                await Task.Delay(5000);
+                await InitializeSignalR();
+            };
+
+            // เริ่มการเชื่อมต่อ
+            await hubConnection.StartAsync();
+            isConnected = true;
+            
+            // ✅ เข้าร่วมกลุ่ม
+            await hubConnection.InvokeAsync("JoinAllQueuesGroup");
+            await hubConnection.InvokeAsync("JoinShowQueueGroup");
+            
+            Console.WriteLine("✅ SignalR connected successfully");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ SignalR connection error: {ex.Message}");
+            isConnected = false;
+            
+            // พยายาม reconnect หลังจาก delay
+            await Task.Delay(5000);
+            await InitializeSignalR();
+        }
+    }
+
+    private async Task SearchPatientByHn()
+    {
+        if (string.IsNullOrWhiteSpace(searchHn))
+        {
+            message = "กรุณากรอก HN เพื่อค้นหา";
+            alertClass = "alert-warning";
+            StateHasChanged();
+            return;
+        }
+
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            var client = _httpClientFactory.CreateClient("BackEnd");
+            patientInfo = await client.GetFromJsonAsync<PatientInfo>($"api/IpdVs/GetPatientByHn?hn={searchHn}");
+
+            if (patientInfo != null)
+            {
+                userName = $"{patientInfo.Pname}{patientInfo.Fname} {patientInfo.Lname}";
+                message = $"พบข้อมูลผู้ป่วย: {userName}";
+                alertClass = "alert-success";
+                
+                if (!patientNames.ContainsKey(searchHn))
+                {
+                    patientNames[searchHn] = userName;
+                }
+            }
+            else
+            {
+                message = "ไม่พบข้อมูลผู้ป่วยด้วย HN นี้";
+                alertClass = "alert-warning";
+                userName = $"ผู้ป่วย HN: {searchHn}";
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"เกิดข้อผิดพลาดในการค้นหา: {ex.Message}";
+            alertClass = "alert-danger";
+            userName = $"ผู้ป่วย HN: {searchHn}";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task AnnounceQueue3(int queueNumber, string name, string channel, string spotPlace, double rate = 0.7, double pitch = 1.5, double volume = 0.9)
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("audioHelper.announceQueue3", 
+                queueNumber, name, channel, spotPlace, rate, pitch, volume);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error announcing queue: {ex.Message}");
+        }
+    }
+
+    private void CancelLoading()
+    {
+        _cancellationTokenSource.Cancel();
+        _cancellationTokenSource = new CancellationTokenSource();
+    }
+
+ 
+    // แก้ไข method อื่นๆ ให้เรียก ApplyQueueNoFilter แทน
+    private async Task RefreshData()
+    {
+        Console.WriteLine("รีเฟรชข้อมูล");
+        patientNames.Clear();
+        await ApplyQueueNoFilter();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _cancellationTokenSource.Cancel();
+        
+        if (hubConnection != null)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(selectedQueueNo) && isConnected)
+                {
+                    await hubConnection.InvokeAsync("LeaveDepartmentGroup", selectedQueueNo);
+                }
+                
+                // ✅ ออกจาก ShowQueue group
+                if (isConnected)
+                {
+                    await hubConnection.InvokeAsync("LeaveShowQueueGroup");
+                    await hubConnection.InvokeAsync("LeaveAllQueuesGroup");
+                }
+                
+                await hubConnection.StopAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during dispose: {ex.Message}");
+            }
+            finally
+            {
+                await hubConnection.DisposeAsync();
+            }
+        }
+        
+        _cancellationTokenSource.Dispose();
+    }
+}

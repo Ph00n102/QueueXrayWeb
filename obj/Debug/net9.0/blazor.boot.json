@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "QueueXrayWeb",
   "resources": {
-    "hash": "sha256-ZNbYA4RxB7VW99fJvoNF79Xo2wqwctncRfPiz3WDWn0=",
+    "hash": "sha256-iBwMvQIIxG9UnFYRGEaMt+tyUN2yyHsPHe5cZkoBxDo=",
     "fingerprinting": {
       "SignaturePad.t8yuxgjti1.wasm": "SignaturePad.wasm",
       "BlazorComponentUtilities.ukk3gvz4st.wasm": "BlazorComponentUtilities.wasm",
@@ -218,8 +218,8 @@
       "icudt_CJK.tjcz0u77k5.dat": "icudt_CJK.dat",
       "icudt_EFIGS.tptq2av103.dat": "icudt_EFIGS.dat",
       "icudt_no_CJK.lfu7j35m59.dat": "icudt_no_CJK.dat",
-      "QueueXrayWeb.hj2nw3g8cw.wasm": "QueueXrayWeb.wasm",
-      "QueueXrayWeb.ukjjttlzou.pdb": "QueueXrayWeb.pdb"
+      "QueueXrayWeb.85q09i7nsd.wasm": "QueueXrayWeb.wasm",
+      "QueueXrayWeb.iqvabfxyze.pdb": "QueueXrayWeb.pdb"
     },
     "jsModuleNative": {
       "dotnet.native.8o8n7iomrf.js": "sha256-WIUiy49hHQ3kOAtRdCtUzm3Yg5BnOqCC+Q+kri9Fi1g="
@@ -446,10 +446,10 @@
       "WindowsBase.ovqw333kan.wasm": "sha256-7LCr4nX9JSGuwzMr8Rk8TGvC6ApzQNxCDiMV/0I9JlI=",
       "mscorlib.l6md3pggqy.wasm": "sha256-jZgH0LixLeQKqaq33akQgDGhfE7vbXbHtvCId5HC0Yo=",
       "netstandard.lij9csiyuf.wasm": "sha256-DeeBl9s8G34N3IfYRQ+MoY807amodj8cvpuvUSNaWE4=",
-      "QueueXrayWeb.hj2nw3g8cw.wasm": "sha256-nXgTUnsAbhU/Dn1xDXp+4nzN1lkBjW0D3eoMkiSy1gU="
+      "QueueXrayWeb.85q09i7nsd.wasm": "sha256-pBrIUKgq4o6gWdkpmXBqXyw9ZpZTZIVN+W2XKIolOKM="
     },
     "pdb": {
-      "QueueXrayWeb.ukjjttlzou.pdb": "sha256-3sp4iWOQJxAgMoWtf5a7QjC/XRxIVLDQRTRf1wnbUGg="
+      "QueueXrayWeb.iqvabfxyze.pdb": "sha256-KtZRH9my2VwghmwLpk3zFb/krNn6FFEOYaQ7KAf2uoE="
     }
   },
   "cacheBootResources": true,
